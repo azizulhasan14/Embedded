@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EdgeLink Architecture Diagram</title>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'JetBrains Mono', monospace; background: #020617; min-height: 100vh; padding: 2rem; color: white; }
+    .container { max-width: 1200px; margin: 0 auto; }
+    .header { margin-bottom: 2rem; }
+    .header-row { display: flex; align-items: center; gap: 1rem; margin-bottom: 0.5rem; }
+    .pulse-dot { width: 12px; height: 12px; background: #34d399; border-radius: 50%; animation: pulse 2s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.5; transform: scale(0.8); } }
+    h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.025em; }
+    .subtitle { color: #94a3b8; font-size: 0.875rem; margin-left: 1.75rem; }
+    .diagram-container { background: rgba(15, 23, 42, 0.5); border-radius: 1rem; border: 1px solid #1e293b; padding: 1.5rem; overflow-x: auto; position: relative; }
+    svg { width: 100%; min-width: 1000px; display: block; }
+    
+    /* Interactive Path Highlighting */
+    .path-telemetry, .path-control { transition: stroke-width 0.3s, stroke 0.3s, opacity 0.3s; opacity: 0.6; }
+    .component:hover ~ .path-telemetry, .component:hover ~ .path-control { opacity: 0.2; }
+    
+    /* Hover specific paths */
+    #comp-sensor:hover ~ .telemetry-flow, 
+    #comp-stm32-app:hover ~ .telemetry-flow,
+    #comp-kernel-drv:hover ~ .telemetry-flow,
+    #comp-daemon:hover ~ .telemetry-flow { opacity: 1; stroke-width: 2.5; }
+    
+    #comp-daemon:hover ~ .control-flow,
+    #comp-kernel-drv:hover ~ .control-flow,
+    #comp-stm32-app:hover ~ .control-flow { opacity: 1; stroke-width: 2.5; }
+
+    .component { cursor: pointer; transition: transform 0.2s; }
+    .component:hover { transform: translateY(-2px); }
+    .component-rect { transition: fill 0.3s; }
+    .component:hover .component-rect { fill-opacity: 0.6; }
+
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; margin-top: 2rem; }
+    .card { background: rgba(15, 23, 42, 0.5); border-radius: 0.75rem; border: 1px solid #1e293b; padding: 1.25rem; }
+    .card-header { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem; }
+    .card-dot { width: 8px; height: 8px; border-radius: 50%; }
+    .card-dot.emerald { background: #34d399; }
+    .card-dot.orange { background: #fb923c; }
+    .card-dot.violet { background: #a78bfa; }
+    .card h3 { font-size: 0.875rem; font-weight: 600; }
+    .card ul { list-style: none; color: #94a3b8; font-size: 0.75rem; }
+    .card li { margin-bottom: 0.375rem; }
+    .footer { text-align: center; margin-top: 1.5rem; color: #475569; font-size: 0.75rem; }
+    
+    .bus-animate { stroke-dasharray: 10; animation: dash 20s linear infinite; }
+    @keyframes dash { to { stroke-dashoffset: -1000; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="header-row">
+        <div class="pulse-dot"></div>
+        <h1>EdgeLink: STM32-to-Linux Platform</h1>
+      </div>
+      <p class="subtitle">Hardware Management & Telemetry Pipeline • STM32F446RE ↔ Raspberry Pi 4</p>
+    </div>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 1000 680">
+        <defs>
+          <marker id="arrow-telemetry" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#34d399" />
+          </marker>
+          <marker id="arrow-control" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#fb7185" />
+          </marker>
+          <marker id="arrow-bus" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#fb923c" />
+          </marker>
+          <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+            <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1e293b" stroke-width="0.5"/>
+          </pattern>
+        </defs>
+
+        <rect width="100%" height="100%" fill="url(#grid)" />
+
+        <!-- Boundaries -->
+        <rect x="50" y="80" width="400" height="420" rx="12" fill="rgba(52, 211, 153, 0.03)" stroke="#34d399" stroke-width="1" stroke-dasharray="8,4"/>
+        <text x="62" y="98" fill="#34d399" font-size="10" font-weight="600">STM32 NUCLEO-F446RE (Peripheral)</text>
+
+        <rect x="550" y="80" width="400" height="420" rx="12" fill="rgba(34, 211, 238, 0.03)" stroke="#22d3ee" stroke-width="1" stroke-dasharray="8,4"/>
+        <text x="562" y="98" fill="#22d3ee" font-size="10" font-weight="600">Raspberry Pi 4 (Host)</text>
+
+        <!-- Telemetry Data Path (Arrows) -->
+        <path class="path-telemetry telemetry-flow bus-animate" d="M 120 70 L 120 120" fill="none" stroke="#34d399" stroke-width="1.5" marker-end="url(#arrow-telemetry)"/>
+        <path class="path-telemetry telemetry-flow bus-animate" d="M 250 200 L 250 270" fill="none" stroke="#34d399" stroke-width="1.5" marker-end="url(#arrow-telemetry)"/>
+        <path class="path-telemetry telemetry-flow bus-animate" d="M 330 310 L 670 310" fill="none" stroke="#fb923c" stroke-width="2" marker-end="url(#arrow-bus)"/>
+        <path class="path-telemetry telemetry-flow bus-animate" d="M 750 290 L 750 230" fill="none" stroke="#34d399" stroke-width="1.5" marker-end="url(#arrow-telemetry)"/>
+        <path class="path-telemetry telemetry-flow bus-animate" d="M 750 180 L 750 520" fill="none" stroke="#34d399" stroke-width="1.5" marker-end="url(#arrow-telemetry)"/>
+
+        <!-- Control Data Path (Arrows) -->
+        <path class="path-control control-flow" d="M 770 520 L 770 230" fill="none" stroke="#fb7185" stroke-width="1.5" stroke-dasharray="4,2" marker-end="url(#arrow-control)"/>
+        <path class="path-control control-flow" d="M 670 330 L 330 330" fill="none" stroke="#fb7185" stroke-width="1.5" stroke-dasharray="4,2" marker-end="url(#arrow-control)"/>
+        <path class="path-control control-flow" d="M 270 270 L 270 200" fill="none" stroke="#fb7185" stroke-width="1.5" stroke-dasharray="4,2" marker-end="url(#arrow-control)"/>
+
+        <!-- STM32 Components -->
+        <g id="comp-sensor" class="component">
+          <rect x="70" y="20" width="100" height="50" rx="6" fill="rgba(30, 41, 59, 0.5)" stroke="#94a3b8" stroke-width="1.5" class="component-rect"/>
+          <text x="120" y="40" fill="white" font-size="10" font-weight="600" text-anchor="middle">I2C Sensor</text>
+          <text x="120" y="54" fill="#94a3b8" font-size="8" text-anchor="middle">BME280/Analog</text>
+        </g>
+
+        <g id="comp-stm32-app" class="component">
+          <rect x="180" y="120" width="140" height="80" rx="6" fill="rgba(6, 78, 59, 0.4)" stroke="#34d399" stroke-width="1.5" class="component-rect"/>
+          <text x="250" y="145" fill="white" font-size="11" font-weight="600" text-anchor="middle">Firmware App</text>
+          <text x="250" y="165" fill="#94a3b8" font-size="8" text-anchor="middle">FreeRTOS Tasks</text>
+          <text x="250" y="180" fill="#94a3b8" font-size="8" text-anchor="middle">State Machine</text>
+        </g>
+
+        <g id="comp-spi-target" class="component">
+          <rect x="180" y="270" width="150" height="70" rx="6" fill="rgba(251, 146, 60, 0.2)" stroke="#fb923c" stroke-width="1.5" class="component-rect"/>
+          <text x="255" y="295" fill="white" font-size="11" font-weight="600" text-anchor="middle">SPI2 Target</text>
+          <text x="255" y="315" fill="#fb923c" font-size="8" text-anchor="middle">PB12/13/14/15</text>
+          <text x="255" y="328" fill="#fb7185" font-size="7" text-anchor="middle">DATA_READY: PC7</text>
+        </g>
+
+        <!-- SPI Wire Interface -->
+        <text x="500" y="300" fill="#fb923c" font-size="10" font-weight="700" text-anchor="middle">SPI BUS</text>
+        <text x="500" y="315" fill="#94a3b8" font-size="7" text-anchor="middle">64-byte Frames</text>
+
+        <!-- RPi Components -->
+        <g id="comp-kernel-drv" class="component">
+          <rect x="670" y="270" width="160" height="70" rx="6" fill="rgba(76, 29, 149, 0.3)" stroke="#a78bfa" stroke-width="1.5" class="component-rect"/>
+          <text x="750" y="295" fill="white" font-size="11" font-weight="600" text-anchor="middle">EdgeLink Driver</text>
+          <text x="750" y="315" fill="#94a3b8" font-size="8" text-anchor="middle">Linux Kernel (SPI)</text>
+          <text x="750" y="328" fill="#a78bfa" font-size="7" text-anchor="middle">kfifo / IRQ Handler</text>
+        </g>
+
+        <g id="comp-char-dev" class="component">
+          <rect x="690" y="180" width="120" height="50" rx="6" fill="rgba(30, 41, 59, 0.5)" stroke="#94a3b8" stroke-width="1.5" class="component-rect"/>
+          <text x="750" y="205" fill="white" font-size="10" font-weight="600" text-anchor="middle">/dev/edgelink0</text>
+          <text x="750" y="218" fill="#94a3b8" font-size="8" text-anchor="middle">read/write/poll</text>
+        </g>
+
+        <g id="comp-daemon" class="component">
+          <rect x="650" y="520" width="200" height="80" rx="6" fill="rgba(6, 78, 59, 0.4)" stroke="#34d399" stroke-width="1.5" class="component-rect"/>
+          <text x="750" y="545" fill="white" font-size="11" font-weight="600" text-anchor="middle">Userspace Daemon</text>
+          <text x="750" y="565" fill="#94a3b8" font-size="9" text-anchor="middle">C (systemd service)</text>
+          <text x="750" y="580" fill="#94a3b8" font-size="8" text-anchor="middle">Telemetry Forwarder</text>
+        </g>
+
+        <!-- Network -->
+        <path class="path-telemetry bus-animate" d="M 850 560 L 930 560" fill="none" stroke="#fbbf24" stroke-width="1.5" marker-end="url(#arrow-telemetry)"/>
+        <g id="comp-network" class="component">
+          <rect x="910" y="530" width="80" height="60" rx="6" fill="rgba(120, 53, 15, 0.3)" stroke="#fbbf24" stroke-width="1.5" class="component-rect"/>
+          <text x="950" y="560" fill="white" font-size="10" font-weight="600" text-anchor="middle">Network</text>
+          <text x="950" y="575" fill="#94a3b8" font-size="8" text-anchor="middle">TCP/MQTT</text>
+        </g>
+
+        <!-- Legend -->
+        <g transform="translate(820, 15)">
+          <text x="0" y="10" fill="white" font-size="10" font-weight="600">Legend</text>
+          <line x1="0" y1="25" x2="20" y2="25" stroke="#34d399" stroke-width="2"/>
+          <text x="25" y="28" fill="#94a3b8" font-size="8">Telemetry Path</text>
+          <line x1="0" y1="40" x2="20" y2="40" stroke="#fb7185" stroke-width="1.5" stroke-dasharray="3,1"/>
+          <text x="25" y="43" fill="#94a3b8" font-size="8">Control Path</text>
+          <line x1="0" y1="55" x2="20" y2="55" stroke="#fb923c" stroke-width="2"/>
+          <text x="25" y="58" fill="#94a3b8" font-size="8">SPI Interface</text>
+        </g>
+      </svg>
+    </div>
+
+    <div class="cards">
+      <div class="card">
+        <div class="card-header"><div class="card-dot emerald"></div><h3>STM32 Firmware</h3></div>
+        <ul>
+          <li>• Real-time sensor acquisition</li>
+          <li>• FreeRTOS task scheduling</li>
+          <li>• CRC-16/CCITT frame validation</li>
+          <li>• Pipelined SPI transaction model</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-dot orange"></div><h3>SPI Protocol</h3></div>
+        <ul>
+          <li>• 64-byte fixed frame size</li>
+          <li>• PB12 (NSS), PB13 (SCK)</li>
+          <li>• PB14 (MISO), PB15 (MOSI)</li>
+          <li>• DATA_READY (PC7) interrupt</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-dot violet"></div><h3>Linux Kernel</h3></div>
+        <ul>
+          <li>• Custom SPI protocol driver</li>
+          <li>• Threaded IRQ for SPI I/O</li>
+          <li>• kfifo kernel-side buffering</li>
+          <li>• Device Tree hardware binding</li>
+        </ul>
+      </div>
+    </div>
+
+    <p class="footer">EdgeLink Project • 2026 Architectural Specification • Interactive Diagram</p>
+  </div>
+</body>
+</html>
