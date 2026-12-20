@@ -14,12 +14,12 @@ This document defines the wire protocol between the Raspberry Pi 4 (SPI controll
 
 **Pipelined Full-Duplex Exchange:**
 
-1. STM32 prepares fixed-length response frame in TX buffer
+1. STM32 prepares fixed-length response frame in TX shadow buffer (double-buffered against active DMA)
 2. STM32 asserts DATA_READY (level-held)
 3. Pi observes DATA_READY, initiates 64-byte SPI transfer
 4. During transfer: Pi TX → STM32 RX, STM32 TX → Pi RX simultaneously
-5. STM32 captures host request after transfer completes
-6. STM32 processes request, prepares next response
+5. STM32 captures host request after transfer completes (verifying `NSS` boundary and clocked byte count)
+6. STM32 processes request, prepares next response in inactive buffer
 7. DATA_READY remains asserted while responses pending
 
 This makes the one-exchange pipeline latency explicit. The host API must not pretend an immediate response is available when the wire protocol delivers it on a subsequent transaction.
@@ -43,6 +43,8 @@ All multi-byte fields use **little-endian** byte order. The parser must encode/d
 | 58 | 4 | `reserved1` | Must be zero in Version 1 |
 | 62 | 2 | `crc16` | CRC-16 over bytes 0–61, stored little-endian |
 
+> **Integrity vs. Authenticity Note (v1):** `crc16` detects accidental corruption and framing slip; it does **not** deduplicate identical replayed frames or authenticate the sender. A future v2 profile should bind a session/boot `epoch` and an authentication tag (HMAC/CMAC or AEAD) over the full header and payload.
+
 ## CRC Definition
 
 **CRC-16/CCITT-FALSE**
@@ -56,10 +58,8 @@ All multi-byte fields use **little-endian** byte order. The parser must encode/d
 - Storage: bytes 62–63, little-endian
 
 **Test Vector:**
-```
 Input:  0x45 0x4C 0x01 0x01 0x00 0x01 0x00 0x00 0x00 ... (zeros to byte 61)
 CRC:    0x8A 0x2F (little-endian: 0x2F 0x8A at bytes 62-63)
-```
 
 Implement the same test vectors in C and Python. CRC implementation must be independently unit-tested before hardware integration.
 
@@ -95,13 +95,11 @@ Values `0x0C`–`0xFF` reserved for future use.
 ### SET_CONFIG (0x03)
 - Payload length: Variable (max 48)
 - Payload structure:
-  ```c
   struct {
       uint16_t config_id;      // Configuration parameter ID
       uint16_t reserved;       // Must be 0
       uint8_t  value[44];      // Parameter value (format per config_id)
   }
-  ```
 - Response: ACK or NACK
 
 ### GET_CONFIG (0x04)
@@ -122,25 +120,21 @@ Values `0x0C`–`0xFF` reserved for future use.
 ### TELEMETRY (0x07)
 - Payload length: Variable (max 48)
 - Payload structure:
-  ```c
   struct {
       uint32_t timestamp_ms;   // Uptime in milliseconds
       uint16_t sensor_id;      // Sensor identifier
       uint16_t reserved;       // Must be 0
       int32_t  value[10];      // Sensor readings (format per sensor_id)
   }
-  ```
 
 ### EVENT (0x08)
 - Payload length: Variable
 - Payload structure:
-  ```c
   struct {
       uint32_t timestamp_ms;
       uint16_t event_id;
       uint16_t event_data;
   }
-  ```
 
 ### ERROR_STATUS (0x09)
 - Payload length: 48
@@ -174,16 +168,19 @@ Values `0x0C`–`0xFF` reserved for future use.
 | `0x0004` | `ERR_SENSOR_UNAVAILABLE` | Sensor not present or failed |
 | `0x0005` | `ERR_BUSY` | Device busy, retry later |
 | `0x0006` | `ERR_INTERNAL` | Internal firmware error |
+| `0x0007` | `ERR_PROTOCOL_VERSION` | Unsupported protocol version |
+| `0x0008` | `ERR_FRAME_SYNC` | Framing, length, or `NSS` boundary fault |
 
 ## Sequence Number Rules
 
 - 16-bit unsigned, little-endian
 - Each sender maintains its own transmit sequence space
 - Increment for each newly transmitted logical message
-- Wraparound at 0xFFFF → 0x0000
-- Host detects duplicates and gaps
+- Wraparound at 0xFFFF → 0x0000 (use modular/windowed comparisons rather than raw `<=` lockouts)
+- **Reboot / epoch hygiene**: Never rely solely on a persisted `last_seq` across power cycles (risks asymmetric reboot livelock or replay ambiguity). Pair sequence tracking with a session/boot epoch or resync handshake in authenticated/v2 profiles.
+- Host detects duplicates and gaps; downstream consumers record dropped counts and reset/warm up stateful filters across gaps or epoch jumps
 - Device matches ACK/NACK to request sequence
-- Counters maintained for: duplicates, gaps, stale responses
+- Counters maintained for: duplicates, gaps, stale responses, and resync/epoch resets
 
 ## DATA_READY Signaling
 
@@ -191,21 +188,24 @@ Values `0x0C`–`0xFF` reserved for future use.
 - **Assertion**: When ≥1 complete response/telemetry frame staged in TX buffer
 - **Deassertion**: After all pending frames consumed/acknowledged per protocol
 - **Pi IRQ**: Configured as rising-edge or level-high (validated on hardware)
-- **Buffer Safety**: Double-buffered or explicit ownership to prevent overwrite during SPI shift
+- **Buffer Safety**: Double-buffered TX shadow-swap with explicit DMA ownership; never mutate an active DMA buffer in place; stage a valid idle/status frame on underrun
 
 ## Parser Behavior (Both Sides)
 
 Reject, count, and safely recover from:
 
 1. Wrong magic (`!= 0x454C`)
-2. Unsupported protocol version (`!= 0x01`)
-3. Unknown message type
-4. Payload length > 48
+2. Unsupported protocol version (`!= 0x01`) — reject before parsing variable fields to prevent downgrade
+3. Unknown message type or unauthorized command for sender role
+4. Payload length > 48 or mismatch against actual clocked bytes before `NSS` rises
 5. Invalid CRC
 6. Non-zero reserved fields
 7. Invalid command payload length
 8. Invalid configuration value
 9. Duplicate command sequence (non-idempotent commands)
+10. Premature `NSS` deassertion / short transfer
+
+**Recovery & `RESYNC` bounds**: On framing/length/`NSS` faults, drop the partial frame, increment the corresponding error counter, abort/flush RX/TX DMA and FIFOs, and re-arm at a clean `NSS` boundary. Bound `RESYNC` with a retry count and wall-clock timeout; on exhaustion, escalate to `DEGRADED`/`FAULTED` and hold TX on a valid status/error frame.
 
 **Idempotency**: SET_CONFIG is idempotent (set-to-value). Retries safe.
 
@@ -227,4 +227,4 @@ Reject, count, and safely recover from:
 - Driver version in sysfs/module info
 - Daemon version in startup log
 
-Version mismatch: Device responds with NACK `ERR_PROTOCOL_VERSION` (to be defined) or ERROR_STATUS frame.
+Version mismatch: Device responds with NACK `ERR_PROTOCOL_VERSION` or `ERROR_STATUS` frame.
