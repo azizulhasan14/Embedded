@@ -45,6 +45,11 @@ EdgeLink connects an STM32F446RE microcontroller (NUCLEO-F446RE board) to a Rasp
 - [Protocol Specification](docs/protocol_spec.md)
 - [Requirements](docs/requirements.md)
 - [Verification Plan](docs/verification_plan.md)
+- [Known Issues](docs/known_issues.md)
+- [Requirements Traceability](docs/requirements_traceability.csv)
+- [Fault Matrix](docs/fault_matrix.md)
+- [Board Identification](docs/board_identification.md)
+- [Architecture Decisions](docs/decisions/)
 
 ## License
 
