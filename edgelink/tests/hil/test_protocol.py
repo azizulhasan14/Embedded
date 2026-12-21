@@ -11,7 +11,7 @@ class TestProtocolExchange:
 
     def encode_frame(self, msg_type, sequence, payload=b"", payload_len=None):
         """Encode a protocol frame."""
-        from tests.unit.protocol.test_frame_encoding import crc16_ccitt_false
+        from tests.unit.protocol.test_crc import crc16_ccitt_false
 
         frame = bytearray(64)
         frame[0] = 0x45  # Magic 'E'
