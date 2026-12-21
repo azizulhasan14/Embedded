@@ -1,0 +1,95 @@
+# Test Configuration for EdgeLink HIL Framework
+# Copy to tests/config.yaml and customize for your setup
+
+platform:
+  # Raspberry Pi connection
+  pi_host: "raspberrypi.local"
+  pi_user: "pi"
+  pi_ssh_key: "~/.ssh/id_edgelink"  # Optional: SSH key for passwordless access
+  
+  # Firmware
+  firmware_path: "/home/pi/edgelink_firmware.bin"
+  firmware_version_regex: "v([0-9]+\.[0-9]+\.[0-9]+)"
+  
+  # Device Tree
+  device_tree_overlay: "edgelink-mcu"
+  device_tree_path: "/boot/firmware/overlays/edgelink-mcu.dtbo"
+  
+  # Hardware identification
+  expected_mcu: "STM32F446RET6"
+  expected_board: "NUCLEO-F446RE"
+  expected_pi_model: "Raspberry Pi 4"
+
+timeouts:
+  # SPI transfer timeout (ms)
+  spi_transfer_ms: 100
+  
+  # Daemon start/stop timeout (seconds)
+  daemon_start_s: 10
+  daemon_stop_s: 5
+  
+  # MCU reset timeout (seconds)
+  mcu_reset_s: 3
+  
+  # HIL test default timeout (seconds)
+  hil_test_timeout_s: 60
+  
+  # Soak test duration (seconds) - override per test
+  soak_duration_s: 3600
+
+spi:
+  # SPI bus configuration (must match firmware/driver)
+  bus: 0
+  chip_select: 0
+  mode: 0
+  max_speed_hz: 1000000  # Start conservative
+  bits_per_word: 8
+
+gpio:
+  # DATA_READY GPIO (Pi side)
+  data_ready_gpio: 17
+  data_ready_edge: "rising"  # or "level_high"
+  
+  # Optional: MCU reset GPIO (if wired)
+  mcu_reset_gpio: null  # e.g., 27
+
+network:
+  # Telemetry forwarding (for daemon integration tests)
+  transport: "tcp"  # or "mqtt"
+  host: "127.0.0.1"
+  port: 5000
+  mqtt_broker: null
+  mqtt_topic: "edgelink/telemetry"
+
+logging:
+  # Log collection
+  collect_dmesg: true
+  collect_journal: true
+  collect_firmware_uart: false  # Requires serial connection
+  uart_port: "/dev/ttyACM0"
+  uart_baudrate: 115200
+  
+  # Log levels
+  test_log_level: "DEBUG"
+  daemon_log_level: "INFO"
+
+test_selection:
+  # Tags for pytest -m selection
+  smoke_tests: ["smoke"]
+  functional_tests: ["functional"]
+  fault_injection_tests: ["fault"]
+  stress_tests: ["stress"]
+  soak_tests: ["soak"]
+  
+  # Skip hardware tests if no hardware
+  skip_hil_if_no_hardware: true
+
+reporting:
+  # Output formats
+  junit_xml: true
+  json_report: true
+  html_report: false
+  
+  # Artifact retention
+  keep_logs: true
+  keep_artifacts_days: 30

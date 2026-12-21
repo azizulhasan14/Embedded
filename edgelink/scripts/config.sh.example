@@ -1,0 +1,56 @@
+# EdgeLink Build/Test Configuration
+# Copy this file to config.sh and customize for your environment
+
+# STM32 Toolchain Configuration
+# Option A: STM32CubeIDE (headless build)
+# export STM32CUBEIDE_PATH="/opt/st/stm32cubeide"
+# export STM32_TOOLCHAIN_PATH="${STM32CUBEIDE_PATH}/tools/bin"
+
+# Option B: Arm GNU Toolchain (standalone)
+export ARM_GCC_PATH="/opt/gcc-arm-none-eabi-13.2.rel1/bin"
+
+# Validate toolchain is available
+if ! command -v arm-none-eabi-gcc &> /dev/null; then
+    echo "Warning: arm-none-eabi-gcc not found in PATH"
+    echo "Set ARM_GCC_PATH or add to system PATH"
+fi
+
+# Raspberry Pi Configuration
+export PI_HOST="raspberrypi.local"
+export PI_USER="pi"
+export PI_SSH_KEY="${HOME}/.ssh/id_edgelink"  # Optional: SSH key for passwordless access
+
+# Kernel Configuration
+export KERNEL_VERSION="6.6.31+rpt-rpi-v8"
+export KERNEL_SRC="/lib/modules/$(uname -r)/build"
+
+# Firmware Paths
+export FIRMWARE_DIR="${PWD}/firmware/stm32"
+export FIRMWARE_BINARY="${FIRMWARE_DIR}/build/edgelink_firmware.bin"
+export FIRMWARE_HEX="${FIRMWARE_DIR}/build/edgelink_firmware.hex"
+
+# Driver Paths
+export DRIVER_DIR="${PWD}/linux/driver"
+export DRIVER_SOURCE="${DRIVER_DIR}/edgelink_spi.c"
+export DRIVER_HEADER="${DRIVER_DIR}/include/edgelink.h"
+
+# Daemon Paths
+export DAEMON_DIR="${PWD}/userspace/daemon"
+export DAEMON_SOURCE="${DAEMON_DIR}/src"
+
+# Test Paths
+export TESTS_DIR="${PWD}/tests"
+export TEST_FIRMWARE_PATH="/home/pi/edgelink_firmware.bin"
+
+# Default SPI Configuration
+export SPI_DEVICE="/dev/spidev0.0"
+export SPI_SPEED_MAX="10000000"  # 10 MHz
+
+# Logging Configuration
+export LOG_DIR="${PWD}/logs"
+export LOG_LEVEL="INFO"
+
+# Timeouts (in seconds)
+export MCU_RESET_TIMEOUT="3"
+export DAEMON_START_TIMEOUT="10"
+export SPI_TRANSFER_TIMEOUT_MS="100"

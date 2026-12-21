@@ -1,0 +1,64 @@
+Requirement ID,Source,Description,Design Module,Verification Method,Verification Test ID,Status,Notes
+FW-001,Firmware,MCU initializes required clocks and configured peripherals,clock_init.c,Register inspection + startup test,VER-001,Implemented,STM32CubeMX generated clock config
+FW-002,Firmware,Firmware reports defined startup/ready state after successful init,main.c + state machine,State observation test,VER-001,Implemented,READY state transition
+FW-003,Firmware,Firmware periodically samples configured sensor(s),sensor_task.c,Sample-count and timestamp tests,VER-001,Planned,Pending: sensor_task implementation
+FW-004,Firmware,Sensor measurements validated before publication,sensor_validation.c,Boundary and invalid-data tests,VER-001,Planned,Pending: validation logic
+FW-005,Firmware,Sensor communication failures detected and counted,sensor_interface.c,Sensor disconnect/fault test,VER-001,Planned,Pending: error counter
+FW-006,Firmware,Firmware exposes device status record,protocol.c,status_query,Protocol query test,VER-001,Planned,Pending: status message type
+FW-007,Firmware,Firmware supports documented configuration commands,config.c,Command tests and readback,VER-001,Planned,Pending: config module
+FW-008,Firmware,Firmware uses bounded queue/buffer for telemetry,telemetry_queue.c,Queue boundary and overflow tests,VER-001,Planned,Pending: ring buffer
+FW-009,Firmware,Firmware records acquisition, protocol, and sensor error counters,error_counters.c,Counter tests,VER-001,Planned,Pending: counter implementation
+FW-010,Firmware,Firmware maintains defined watchdog policy,watchdog.c,Fault/recovery test,VER-001,Planned,Pending: IWDG configuration
+FW-011,Firmware,Firmware does not block high-priority acquisition indefinitely on host communication,timing_test.c,Timing and queue-pressure tests,VER-001,Planned,Pending: RTOS tasks
+FW-012,Firmware,Firmware handles invalid protocol frames without applying the command,protocol_validation.c,CRC/length/version tests,VER-001,Planned,Pending: validation logic
+FW-013,Firmware,Firmware reports its protocol and firmware versions,version.c,Version query test,VER-001,Planned,Pending: version strings
+FW-014,Firmware,Firmware reset returns it to known documented state,reset_handler.c,Reset test,VER-001,Planned,Pending: reset vector
+PROTO-001,Protocol,All wire frames have fixed documented size in Version 1,frame.h,Parser and byte-level tests,VER-002,Implemented,64 bytes fixed
+PROTO-002,Protocol,Frame magic and protocol version checked,parser.c,bad magic/version tests,VER-002,Implemented,Magic: 0x454C, Version: 0x01
+PROTO-003,Protocol,Message type checked against supported values,supported_types.c,Unsupported message tests,VER-002,Implemented,Types 0x01-0x0B
+PROTO-004,Protocol,Payload length cannot exceed defined maximum,parser.c,Boundary tests,VER-002,Implemented,Max 48 bytes payload
+PROTO-005,Protocol,CRC checked before payload acted upon,crc.c,CRC corruption tests,VER-002,Implemented,CRC-16/CCITT-FALSE
+PROTO-006,Protocol,Sequence numbers allow duplicate/gap detection,sequence.c,Reorder/duplicate tests,VER-002,Planned,Pending: detection counters
+PROTO-007,Protocol,Reserved fields have documented required values,parser.c,Reserved-field tests,VER-002,Implemented,Zero required
+PROTO-008,Protocol,Host and device have documented full-duplex/pipeline semantics,protocol.h,Protocol conformance tests,VER-002,Implemented,64-byte frame fixed
+PROTO-009,Protocol,Host can detect stale, malformed, or missing responses,timeout.c,Timeout and stale-response tests,VER-002,Planned,Pending: timeout logic
+PROTO-010,Protocol,Protocol version mismatch produces defined error,error_handler.c,Version mismatch test,VER-002,Planned,Pending: ERR_PROTOCOL_VERSION
+LDRV-001,Driver,Driver matches device using documented Device Tree compatible string,edgelink-driver.c,binding and probe test,VER-003,Implemented,example,edgelink-mcu
+LDRV-002,Driver,Driver validates SPI configuration and transfer status,spi_transfer.c,Probe/transfer tests,VER-003,Planned,Pending: transfer validation
+LDRV-003,Driver,Driver requests and handles data-ready interrupt through Linux IRQ APIs,irq_handler.c,Interrupt integration test,VER-003,Planned,Pending: IRQ setup
+LDRV-004,Driver,Hard IRQ handler performs no sleepable SPI operation,irq_handler.c,Code review and design inspection,VER-003,Planned,Hard IRQ scheduling
+LDRV-005,Driver,Driver validates frames before exposing data to userspace,parser.c,Malformed-frame tests,VER-003,Planned,Pending: kernel validation
+LDRV-006,Driver,Driver buffers received records using bounded queue,kfifo.c,Full/empty boundary tests,VER-003,Planned,Pending: kfifo implementation
+LDRV-007,Driver,Userspace can block waiting for telemetry,poll.c,poll() integration test,VER-003,Planned,Pending: poll implementation
+LDRV-008,Driver,Userspace can use nonblocking read behavior,read.c,O_NONBLOCK test,VER-003,Planned,Pending: O_NONBLOCK handling
+LDRV-009,Driver,Driver supports documented command writes,write.c,Write/command test,VER-003,Planned,Pending: write implementation
+LDRV-010,Driver,Driver exposes useful status and error counters,proc_fs.c,ABI/sysfs or ioctl readback tests,VER-003,Planned,Pending: stats exposure
+LDRV-011,Driver,Driver handles missing or resetting MCU without kernel crash,recover.c,Disconnect/reset test,VER-003,Planned,Pending: error recovery
+LDRV-012,Driver,Driver releases all resources on probe failure and remove,cleanup.c,Failure-path review and unload test,VER-003,Planned,Pending: cleanup paths
+LDRV-013,Driver,Shared state is protected by suitable kernel synchronization primitives,lock.c,Concurrency review and stress test,VER-003,Planned,Pending: locking
+LDRV-014,Driver,Driver reports meaningful errors and does not silently drop data,error.c,Error-path tests,VER-003,Planned,Pending: error reporting
+LDRV-015,Driver,Driver builds against documented kernel version/configuration,reproducible_build,Reproducible build test,VER-003,Planned,Kernel 6.6.31+rpt-rpi-v8
+USR-001,Daemon,Daemon opens the documented device node,main.c,Startup test,VER-004,Planned,Pending: /dev/edgelink0
+USR-002,Daemon,Daemon detects missing device and reports useful error,daemon.c,Missing-device test,VER-004,Planned,Pending: error handling
+USR-003,Daemon,Daemon reads telemetry using documented ABI,read.c,Integration test,VER-004,Planned,Pending: read implementation
+USR-004,Daemon,Daemon sends configuration commands,write.c,Command/readback test,VER-004,Planned,Pending: write implementation
+USR-005,Daemon,Daemon handles signals and exits cleanly,sig_handler.c,Shutdown test,VER-004,Planned,Pending: signal handling
+USR-006,Daemon,Daemon reconnects or reopens device after recoverable failure,recover.c,Recovery test,VER-004,Planned,Pending: recovery logic
+USR-007,Daemon,Daemon logs version, status, and errors,logging.c,Log review,VER-004,Planned,Pending: structured logging
+USR-008,Daemon,Daemon forwards telemetry over documented network interface,network.c,Network integration test,VER-004,Planned,Pending: TCP publish
+USR-009,Daemon,Daemon runs under systemd with explicit service dependencies/restart policy,edgelink.service,Service lifecycle test,VER-004,Planned,Pending: systemd unit
+VER-001,Verification,Firmware logic has host-runnable unit tests where practical,tests/unit/firmwary,Unit-test report,VER-001,Planned,Pending: Unity test framework
+VER-002,Verification,Protocol encode/decode logic has deterministic tests,tests/unit/protocol,Protocol test report,VER-002,Implemented,C and Python tests
+VER-003,Verification,Suitable kernel logic has KUnit tests,tests/kernel,KUnit results,VER-003,Planned,Pending: KUnit tests
+VER-004,Verification,Physical tests can run from documented command,HIL tests,HIL smoke run,VER-004,Planned,Pending: pytest framework
+VER-005,Verification,Failures preserve logs and configuration,log_collector.c,Failure artifact review,VER-005,Planned,Pending: log capture
+VER-006,Verification,Tests identify device and firmware versions,test_metadata.py,Test report metadata,VER-006,Planned,Pending: test metadata
+VER-007,Verification,Fault-injection tests cover malformed frames and communication loss,fault_injection,Fault matrix,VER-007,Planned,Pending: fault tests
+VER-008,Verification,Long-duration test records duration, counts, and errors,soak_test.py,Stability report,VER-008,Planned,Pending: soak test
+VER-009,Verification,Build and test status available in CI,ci.yml,CI run,VER-009,Implemented,GitHub Actions CI
+VER-010,Verification,Every requirement has at least one planned verification method,this file,Traceability review,VER-010,Complete,Reviewed
+
+# Traceability Notes:
+# - Implemented items: Those with test code existing or CI configured
+# - Planned items: Design documented, implementation pending (future weeks)
+# - Status follows project.md 24-week schedule

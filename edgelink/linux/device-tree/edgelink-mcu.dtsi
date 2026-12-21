@@ -1,0 +1,93 @@
+/*
+ * Device Tree Overlay for EdgeLink STM32 MCU
+ * Compatible: example,edgelink-mcu
+ * 
+ * Apply via /boot/firmware/config.txt:
+ *   dtoverlay=edgelink-mcu
+ * 
+ * Or compile and load manually:
+ *   dtc -@ -I dts -O dtb -o edgelink-mcu.dtbo edgelink-mcu.dtsi
+ *   dtoverlay edgelink-mcu.dtbo
+ */
+
+/dts-v1/;
+/plugin/;
+
+/ {
+    compatible = "brcm,bcm2711";  // Raspberry Pi 4
+    
+    fragment@0 {
+        target = <&spi0>;
+        __overlay__ {
+            #address-cells = <1>;
+            #size-cells = <0>;
+            status = "okay";
+            
+            edgelink_mcu: edgelink-mcu@0 {
+                compatible = "example,edgelink-mcu";
+                reg = <0>;                    // CE0
+                spi-max-frequency = <10000000>; // 10 MHz max
+                spi-cpol = <0>;               // Mode 0
+                spi-cpha = <0>;
+                #address-cells = <1>;
+                #size-cells = <0>;
+                status = "okay";
+                
+                // DATA_READY interrupt
+                interrupt-parent = <&gpio>;
+                interrupts = <17 IRQ_TYPE_LEVEL_HIGH>; // GPIO17, level high
+            };
+        };
+    };
+    
+    fragment@1 {
+        target = <&gpio>;
+        __overlay__ {
+            edgelink_gpio: edgelink-gpio {
+                gpio-hog;
+                gpios = <17 GPIO_ACTIVE_HIGH>; // DATA_READY input
+                input;
+                line-name = "edgelink-data-ready";
+            };
+        };
+    };
+};
+
+/*
+ * Notes:
+ * 
+ * 1. SPI Configuration:
+ *    - spi0 is the Pi 4 SPI controller (spi-bcm2835)
+ *    - CE0 (Pin 24) connected to STM32 PB12 (SPI2_NSS)
+ *    - SCLK (Pin 23) connected to STM32 PB13 (SPI2_SCK)
+ *    - MOSI (Pin 19) connected to STM32 PB15 (SPI2_MOSI)
+ *    - MISO (Pin 21) connected to STM32 PB14 (SPI2_MISO)
+ * 
+ * 2. DATA_READY (GPIO17, Pin 11):
+ *    - Connected to STM32 PC7 configured as GPIO OUTPUT
+ *    - Active-high, level-held (not pulsed)
+ *    - IRQ_TYPE_LEVEL_HIGH ensures we don't miss events if host delayed
+ * 
+ * 3. Compatible String:
+ *    - "example,edgelink-mcu" is a placeholder
+ *    - Replace with project-owned string before publishing
+ *    - Must match driver's of_match_table
+ * 
+ * 4. Pin Configuration:
+ *    - No pinctrl needed for SPI0 (handled by spi-bcm2835)
+ *    - GPIO17 configured as input via gpio-hog
+ *    - Ensure no other overlay claims GPIO17
+ * 
+ * 5. Compilation:
+ *    dtc -@ -I dts -O dtb -o edgelink-mcu.dtbo edgelink-mcu.dtsi
+ * 
+ * 6. Installation:
+ *    sudo cp edgelink-mcu.dtbo /boot/firmware/overlays/
+ *    Add "dtoverlay=edgelink-mcu" to /boot/firmware/config.txt
+ *    Reboot
+ * 
+ * 7. Verification:
+ *    ls /sys/bus/spi/devices/spi0.0/
+ *    cat /sys/bus/spi/devices/spi0.0/modalias
+ *    Should show: spi:example,edgelink-mcu
+ */

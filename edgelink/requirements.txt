@@ -1,0 +1,21 @@
+# Python dependencies for EdgeLink verification and HIL framework
+# Install with: pip install -r requirements.txt
+
+# Core testing
+pytest>=7.4.0
+pytest-cov>=4.1.0
+
+# Hardware communication (if UART debug console used)
+pyserial>=3.5
+
+# Data handling
+pyyaml>=6.0
+jsonschema>=4.19.0
+
+# Type checking (optional, for development)
+# mypy>=1.5.0
+# types-requests>=2.31.0
+
+# Development tools
+# black>=23.0.0
+# ruff>=0.1.0

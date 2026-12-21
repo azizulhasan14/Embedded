@@ -1,0 +1,21 @@
+# Build artifacts
+build/
+*.o
+*.obj
+*.elf
+*.bin
+*.hex
+*.a
+*.lib
+
+# IDE/CMake generated files
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+Makefile
+*.cmake.in
+
+# STM32-specific
+*.map
+*.d
+*.srec

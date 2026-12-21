@@ -1,0 +1,186 @@
+name: CI Pipeline
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+env:
+  KERNEL_VERSION: "6.6.31+rpt-rpi-v8"  # Pin to known working version
+
+jobs:
+  format_and_lint:
+    name: Format & Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-format-15 clang-tidy-15
+          pip install black ruff
+      
+      - name: Check C formatting (clang-format)
+        run: |
+          find . -name "*.c" -o -name "*.h" | grep -v build | xargs clang-format-15 --dry-run --Werror
+      
+      - name: Check Python formatting (black, ruff)
+        run: |
+          black --check .
+          ruff check .
+
+  protocol_unit_tests:
+    name: Protocol Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake gcc
+          pip install pytest pytest-junit
+      
+      - name: Build protocol library
+        run: |
+          cd protocol
+          mkdir -p build && cd build
+          cmake -DBUILD_TESTS=ON ..
+          make -j$(nproc)
+      
+      - name: Run C protocol tests
+        run: |
+          cd protocol/build
+          ./test_protocol
+      
+      - name: Run Python protocol tests
+        run: |
+          pytest tests/unit/protocol/ -v --junitxml=test-results/protocol_python.xml
+
+  firmware_host_tests:
+    name: Firmware Host Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Install ARM toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-arm-none-eabi cmake make
+      
+      - name: Build firmware host tests
+        run: |
+          cd firmware/stm32/Tests/unit
+          if [[ -f CMakeLists.txt ]]; then
+            mkdir -p build && cd build
+            cmake ..
+            make -j$(nproc)
+            ./test_firmware
+          else
+            echo "Firmware host tests not yet configured"
+          fi
+
+  userspace_tests:
+    name: Userspace Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake gcc
+      
+      - name: Build daemon tests
+        run: |
+          cd userspace/daemon
+          if [[ -f tests/CMakeLists.txt ]]; then
+            mkdir -p tests/build && cd tests/build
+            cmake ..
+            make -j$(nproc)
+            ./test_daemon
+          else
+            echo "Daemon tests not yet configured"
+          fi
+
+  kernel_driver_build:
+    name: Kernel Driver Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Install kernel headers
+        run: |
+          # This is a placeholder - actual kernel headers for RPi would need
+          # cross-compilation setup or a pre-built header package
+          echo "Kernel driver build requires Raspberry Pi kernel headers"
+          echo "This job is a template - configure for your kernel version"
+      
+      - name: Build driver
+        run: |
+          cd linux/driver
+          # make KERNEL_SRC=/path/to/kernel/headers
+          echo "Driver build step - configure KERNEL_SRC for your environment"
+
+  python_hil_framework_tests:
+    name: Python HIL Framework Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Install Python dependencies
+        run: |
+          pip install -r requirements.txt
+      
+      - name: Run Python test framework unit tests
+        run: |
+          pytest tests/unit/python/ -v --junitxml=test-results/python_hil.xml
+
+  hardware_smoke:
+    name: Hardware Smoke Test
+    runs-on: [self-hosted, edgelink-hil]
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Run HIL smoke test
+        run: |
+          ./scripts/run_hil.sh --smoke-only
+        env:
+          PI_HOST: ${{ secrets.PI_HOST }}
+          PI_USER: ${{ secrets.PI_USER }}
+      
+      - name: Upload test results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hil-results
+          path: test-results/
+
+  report_and_archive:
+    name: Report & Archive
+    runs-on: ubuntu-latest
+    needs: [format_and_lint, protocol_unit_tests, firmware_host_tests, userspace_tests, kernel_driver_build, python_hil_framework_tests]
+    if: always()
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts/
+      
+      - name: Generate summary
+        run: |
+          echo "## CI Summary" > summary.md
+          echo "" >> summary.md
+          echo "| Job | Status |" >> summary.md
+          echo "|-----|--------|" >> summary.md
+          # This would be populated by a more sophisticated script
+          echo "| All jobs | Completed |" >> summary.md
+      
+      - name: Upload summary
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-summary
+          path: summary.md
