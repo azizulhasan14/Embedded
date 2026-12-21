@@ -36,7 +36,6 @@ pytest "$HIL_DIR/test_boot_and_probe.py" \
     -v \
     --tb=short \
     --junitxml="$RESULTS_DIR/junit_smoke.xml" \
-    --json-report --json-report-file="$RESULTS_DIR/smoke.json" \
     2>&1 | tee "$RESULTS_DIR/logs/smoke.log"
 
 SMOKE_EXIT=${PIPESTATUS[0]}
@@ -56,7 +55,6 @@ pytest "$HIL_DIR" \
     -v \
     --tb=short \
     --junitxml="$RESULTS_DIR/junit_full.xml" \
-    --json-report --json-report-file="$RESULTS_DIR/full.json" \
     2>&1 | tee "$RESULTS_DIR/logs/full.log"
 
 FULL_EXIT=${PIPESTATUS[0]}
@@ -65,7 +63,6 @@ echo ""
 echo "=== HIL Test Complete ==="
 echo "Results: $RESULTS_DIR"
 echo "  JUnit XML: $RESULTS_DIR/junit_full.xml"
-echo "  JSON: $RESULTS_DIR/full.json"
 echo "  Logs: $RESULTS_DIR/logs/"
 
 if [[ $FULL_EXIT -eq 0 ]]; then

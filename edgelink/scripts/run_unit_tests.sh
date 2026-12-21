@@ -82,7 +82,10 @@ echo ""
 echo "=== Python Test Framework Unit Tests ==="
 cd "$REPO_ROOT"
 if command -v pytest &> /dev/null; then
-    pytest tests/unit/python/ -v --tb=short || FAILED=1
+    rc=0
+    pytest tests/unit/python/ -v --tb=short || rc=$?
+    # pytest exit code 5 = no tests collected in this directory
+    if [[ $rc -ne 0 && $rc -ne 5 ]]; then FAILED=1; fi
 else
     echo "SKIP: pytest not installed"
 fi
