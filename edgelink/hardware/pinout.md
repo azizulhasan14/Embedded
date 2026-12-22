@@ -9,8 +9,8 @@
 | SPI2 MISO | PB14 | 28 | STM32 → Pi |
 | SPI2 MOSI | PB15 | 26 | Pi → STM32 |
 | DATA_READY | PC7 | 19 | STM32 → Pi GPIO17 |
-| I2C1 SCL | PB8 | 3 | BME280 SCL |
-| I2C1 SDA | PB9 | 5 | BME280 SDA |
+| I2C1 SCL | PB8 | 3 | BMP180 SCL |
+| I2C1 SDA | PB9 | 5 | BMP180 SDA |
 | USART2 TX | PA2 | - | ST-LINK VCP (default) |
 | USART2 RX | PA3 | - | ST-LINK VCP (default) |
 | User LED | PA5 | D13 | Arduino header - NOT used for SPI |
@@ -42,7 +42,7 @@ Raspberry Pi 4                    NUCLEO-F446RE (CN10)
 │  Pin 6 (GND)    │───────────────│  Pin 20 (GND)   │
 └─────────────────┘               └─────────────────┘
 
-BME280 Sensor (on Nucleo side)
+BMP180 Sensor Module (on Nucleo side)
 ┌─────────────────┐
 │  VCC            │──── 3V3 (Nucleo)
 │  GND            │──── GND (Nucleo)

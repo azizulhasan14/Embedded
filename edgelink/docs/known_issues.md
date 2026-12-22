@@ -45,7 +45,7 @@ This document captures known limitations, unresolved issues, and constraints for
 
 ### Issue FW-003: Single Sensor Support
 **Severity**: Scope limitation  
-**Impact**: Only one I2C sensor (BME280-class) supported in initial implementation.  
+**Impact**: Only one I2C sensor (BMP180 pressure/temperature) supported in initial implementation.
 **Mitigation**: Sensor driver architecture designed for extensibility to multiple sensors.
 
 ### Issue FW-004: No EEPROM/Flash Storage
