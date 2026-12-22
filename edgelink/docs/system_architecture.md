@@ -7,7 +7,7 @@ EdgeLink is a small hardware-management platform demonstrating the integration o
 ```
 ┌─────────────────────────────────────────────────────────────────┐
 │                        PHYSICAL INPUTS                           │
-│              I2C Sensor (BME280) / ADC / GPIO                    │
+│              I2C Sensor (BMP180) / ADC / GPIO                    │
 └──────────────────────────┬──────────────────────────────────────┘
                            │
                            ▼
@@ -57,15 +57,15 @@ EdgeLink is a small hardware-management platform demonstrating the integration o
 
 ## Component Responsibilities
 
-| Component | Owns | Must Not Own |
-|-----------|------|--------------|
-| Sensor Driver (STM32) | I2C/ADC operations, sensor errors | Network transport, Linux data structures |
-| Acquisition Module | Sampling timing, conversion, validation, timestamping | SPI framing details |
-| Firmware Application | Device state, configuration, health counters, scheduling | Pi-specific kernel API |
-| SPI Protocol Module | Frame encode/decode, CRC, sequence, message types | Sensor-specific acquisition policy |
-| Linux SPI Driver | SPI transactions, IRQ handling, frame validation, kernel queues, userspace ABI | Sensor algorithms, dashboard logic |
-| C Daemon | Device lifecycle, configuration, telemetry forwarding, service-level recovery | Direct register-level MCU access |
-| Python HIL Framework | Test orchestration, stimulus, assertions, reports, failure capture | Production protocol behavior hidden from tests |
+| Component             | Owns                                                                           | Must Not Own                                   |
+| --------------------- | ------------------------------------------------------------------------------ | ---------------------------------------------- |
+| Sensor Driver (STM32) | I2C/ADC operations, sensor errors                                              | Network transport, Linux data structures       |
+| Acquisition Module    | Sampling timing, conversion, validation, timestamping                          | SPI framing details                            |
+| Firmware Application  | Device state, configuration, health counters, scheduling                       | Pi-specific kernel API                         |
+| SPI Protocol Module   | Frame encode/decode, CRC, sequence, message types                              | Sensor-specific acquisition policy             |
+| Linux SPI Driver      | SPI transactions, IRQ handling, frame validation, kernel queues, userspace ABI | Sensor algorithms, dashboard logic             |
+| C Daemon              | Device lifecycle, configuration, telemetry forwarding, service-level recovery  | Direct register-level MCU access               |
+| Python HIL Framework  | Test orchestration, stimulus, assertions, reports, failure capture             | Production protocol behavior hidden from tests |
 
 ## Design Principles
 
@@ -85,6 +85,7 @@ EdgeLink is a small hardware-management platform demonstrating the integration o
 ## Data Flow
 
 ### Telemetry Path (Periodic)
+
 1. Sensor task acquires reading via I2C (timer-triggered)
 2. Processing task validates, converts, timestamps
 3. Telemetry record queued to protocol task
@@ -96,6 +97,7 @@ EdgeLink is a small hardware-management platform demonstrating the integration o
 9. Daemon forwards via TCP to monitoring endpoint
 
 ### Command Path (Host-Initiated)
+
 1. Daemon `write()` command frame (SET_CONFIG, GET_STATUS, etc.)
 2. Pi driver sends frame via SPI (host polls with HOST_NOP or command)
 3. STM32 receives frame in SPI RX buffer (DMA or interrupt)
@@ -107,6 +109,7 @@ EdgeLink is a small hardware-management platform demonstrating the integration o
 ## State Machines
 
 ### Firmware States
+
 ```
 RESET → INITIALIZING → READY ↔ RUNNING ↔ DEGRADED → RESET
                     ↓
@@ -114,6 +117,7 @@ RESET → INITIALIZING → READY ↔ RUNNING ↔ DEGRADED → RESET
 ```
 
 ### Driver States
+
 ```
 UNINITIALIZED → PROBED → ONLINE ↔ RECOVERING → OFFLINE → REMOVING
 ```
@@ -121,12 +125,14 @@ UNINITIALIZED → PROBED → ONLINE ↔ RECOVERING → OFFLINE → REMOVING
 ## Concurrency Model
 
 ### STM32 (FreeRTOS)
+
 - **ISR**: Minimal - buffer management, task notification
 - **Tasks**: Sensor, Processing, Protocol, Diagnostic, Communication
 - **Sync**: Queues, direct task notifications, mutexes for shared config
 - **Watchdog**: Independent task feeds; hung task cannot be hidden
 
 ### Linux Driver
+
 - **Hard IRQ**: Acknowledge DATA_READY, schedule work
 - **Threaded IRQ/Workqueue**: SPI transfers (sleepable)
 - **Userspace context**: read/write/poll/ioctl
@@ -135,14 +141,14 @@ UNINITIALIZED → PROBED → ONLINE ↔ RECOVERING → OFFLINE → REMOVING
 
 ## Error Handling
 
-| Layer | Strategy |
-|-------|----------|
-| Sensor | Return error codes; mark sensor unavailable; continue other sensors |
-| Acquisition | Count missed/late samples; bounded retry |
-| Protocol | Validate every field; reject invalid frames; count errors |
-| Driver | Validate before queue; drop policy on full queue; count drops |
-| Daemon | Handle EINTR/EAGAIN/POLLHUP; reconnect on device loss |
-| Network | Bound queue; reconnect with backoff; independent of acquisition |
+| Layer       | Strategy                                                            |
+| ----------- | ------------------------------------------------------------------- |
+| Sensor      | Return error codes; mark sensor unavailable; continue other sensors |
+| Acquisition | Count missed/late samples; bounded retry                            |
+| Protocol    | Validate every field; reject invalid frames; count errors           |
+| Driver      | Validate before queue; drop policy on full queue; count drops       |
+| Daemon      | Handle EINTR/EAGAIN/POLLHUP; reconnect on device loss               |
+| Network     | Bound queue; reconnect with backoff; independent of acquisition     |
 
 ## Security Considerations (Version 1)
 

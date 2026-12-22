@@ -80,7 +80,7 @@ The DATA_READY signal indicates that the STM32 has staged a response frame in it
 
 ---
 
-## I2C Interface (STM32 I2C1 → BME280 Sensor)
+## I2C Interface (STM32 I2C1 → BMP180 Sensor)
 
 ### Pin Mapping
 
@@ -94,11 +94,12 @@ The DATA_READY signal indicates that the STM32 has staged a response frame in it
 - **Speed Mode**: Standard-mode (100 kHz) initially, Fast-mode (400 kHz) possible
 - **Voltage**: 3.3 V
 - **Pull-ups**: External or via I2C sensor breakout board
-- **Address**: Configurable via sensor hardware (typically 0x76 or 0x77)
+- **Sensor**: Bosch BMP180 barometric pressure and temperature sensor
+- **Address**: Fixed 7-bit address 0x77
 
 ### Sensor Power
 
-- **VCC**: 3.3 V from Nucleo 3V3 pin
+- **VCC**: Nucleo 3V3 pin only if the BMP180 breakout/module supports 3.3 V
 - **GND**: Nucleo ground pin
 - Note: Verify sensor supports 3.3 V operation
 
@@ -139,8 +140,8 @@ The NUCLEO-F446RE has default solder bridges routing USART2 to the on-board ST-L
 | PA5 | GPIO | User LED LD2 | Arduino D13, active-high |
 | PC13 | GPIO | User Button B1 | Active-low, no pull-up |
 | PC7 | GPIO | DATA_READY | Output to Pi GPIO17 |
-| PB8 | I2C1_SCL | I2C Clock | To BME280 |
-| PB9 | I2C1_SDA | I2C Data | To BME280 |
+| PB8 | I2C1_SCL | I2C Clock | To BMP180 |
+| PB9 | I2C1_SDA | I2C Data | To BMP180 |
 | PB12 | SPI2_NSS | Chip Select | Input for slave mode |
 | PB13 | SPI2_SCK | Clock | Input for slave mode |
 | PB14 | SPI2_MISO | Master In | Output for slave mode |
@@ -181,11 +182,11 @@ The NUCLEO-F446RE has default solder bridges routing USART2 to the on-board ST-L
    - Pi Pin 11 (GPIO17) → Nucleo Pin 19 (PC7)
    - Verify PC7 is configured as GPIO output, not SPI alternate function
 
-5. **Optional: Connect I2C Sensor**
-   - Sensor VCC → Nucleo 3V3 (verify 3.3V compatible)
-   - Sensor GND → Nucleo GND
-   - Sensor SCL → Nucleo Pin 3 (PB8)
-   - Sensor SDA → Nucleo Pin 5 (PB9)
+5. **Optional: Connect BMP180 I2C sensor**
+   - BMP180 module VCC/VIN → Nucleo 3V3 only if the module supports 3.3 V
+   - BMP180 GND → Nucleo GND
+   - BMP180 SCL → Nucleo Pin 3 (PB8)
+   - BMP180 SDA → Nucleo Pin 5 (PB9)
 
 ---
 
