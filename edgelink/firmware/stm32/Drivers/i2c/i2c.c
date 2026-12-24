@@ -7,6 +7,7 @@
 #define I2C_CR1_STOP     (1U << 9)
 #define I2C_CR1_ACK      (1U << 10)
 #define I2C_CR1_SWRST    (1U << 15)
+#define I2C_CR1_POS      (1U << 11)
 #define I2C_SR1_SB       (1U << 0)
 #define I2C_SR1_ADDR     (1U << 1)
 #define I2C_SR1_BTF      (1U << 2)
@@ -38,29 +39,54 @@ static void stop_bus(void)
     I2C1->CR1 |= I2C_CR1_ACK;
 }
 
-static I2C_Status send_address(uint8_t address, bool read)
+static I2C_Status send_address(uint8_t address, bool read, uint32_t rx_len)
 {
     I2C1->CR1 |= I2C_CR1_START;
     I2C_Status status = wait_sr1(I2C_SR1_SB);
     if (status != I2C_OK) {
-        I2C1->CR1 |= I2C_CR1_STOP | I2C_CR1_ACK;
+        if (!(I2C1->SR1 & I2C_SR1_ARLO)) {
+            I2C1->CR1 |= I2C_CR1_STOP;
+        }
+        I2C1->CR1 |= I2C_CR1_ACK;
         return status;
     }
+
     I2C1->DR = ((uint32_t)address << 1) | (read ? 1U : 0U);
     status = wait_sr1(I2C_SR1_ADDR);
     if (status != I2C_OK) {
-        I2C1->CR1 |= I2C_CR1_STOP | I2C_CR1_ACK;
+        if (!(I2C1->SR1 & I2C_SR1_ARLO)) {
+            I2C1->CR1 |= I2C_CR1_STOP;
+        }
+        I2C1->CR1 |= I2C_CR1_ACK;
         return status;
     }
-    if (read) {
+
+    if (!read) {
+        (void)I2C1->SR1;
+        (void)I2C1->SR2;
+        return I2C_OK;
+    }
+
+    if (rx_len == 1U) {
+        /* STM32F4 single-byte master receive: NACK + STOP before clearing ADDR. */
         I2C1->CR1 &= ~I2C_CR1_ACK;
         (void)I2C1->SR1;
         (void)I2C1->SR2;
         I2C1->CR1 |= I2C_CR1_STOP;
-        return I2C_OK;
+    } else if (rx_len == 2U) {
+        /* STM32F4 two-byte master receive: ACK + POS, clear ADDR, then clear ACK. */
+        I2C1->CR1 |= I2C_CR1_ACK | I2C_CR1_POS;
+        (void)I2C1->SR1;
+        (void)I2C1->SR2;
+        I2C1->CR1 &= ~I2C_CR1_ACK;
+    } else {
+        /* 3+ byte receive: keep ACK asserted; caller NACKs/STOPS before final byte. */
+        I2C1->CR1 &= ~I2C_CR1_POS;
+        I2C1->CR1 |= I2C_CR1_ACK;
+        (void)I2C1->SR1;
+        (void)I2C1->SR2;
     }
-    (void)I2C1->SR1;
-    (void)I2C1->SR2;
+
     return I2C_OK;
 }
 
@@ -124,7 +150,7 @@ void I2C1_Init(void)
 
 I2C_Status I2C1_WriteReg(uint8_t address, uint8_t reg, uint8_t value)
 {
-    I2C_Status status = send_address(address, false);
+    I2C_Status status = send_address(address, false, 0U);
     if (status == I2C_OK) {
         I2C1->DR = reg;
         status = wait_sr1(I2C_SR1_TXE);
@@ -141,12 +167,12 @@ I2C_Status I2C1_ReadReg(uint8_t address, uint8_t reg, uint8_t *value)
 {
     if (value == 0) return I2C_ERR_BUS;
 
-    I2C_Status status = send_address(address, false);
+    I2C_Status status = send_address(address, false, 0U);
     if (status == I2C_OK) {
         I2C1->DR = reg;
         status = wait_sr1(I2C_SR1_BTF);
     }
-    if (status == I2C_OK) status = send_address(address, true);
+    if (status == I2C_OK) status = send_address(address, true, 1U);
     if (status == I2C_OK) {
         status = wait_sr1(I2C_SR1_RXNE);
         if (status == I2C_OK) *value = (uint8_t)I2C1->DR;
