@@ -35,22 +35,11 @@
                 
                 // DATA_READY interrupt
                 interrupt-parent = <&gpio>;
-                interrupts = <17 IRQ_TYPE_LEVEL_HIGH>; // GPIO17, level high
+                interrupts = <17 4>; // GPIO17, IRQ_TYPE_LEVEL_HIGH
             };
         };
     };
     
-    fragment@1 {
-        target = <&gpio>;
-        __overlay__ {
-            edgelink_gpio: edgelink-gpio {
-                gpio-hog;
-                gpios = <17 GPIO_ACTIVE_HIGH>; // DATA_READY input
-                input;
-                line-name = "edgelink-data-ready";
-            };
-        };
-    };
 };
 
 /*
@@ -75,7 +64,8 @@
  * 
  * 4. Pin Configuration:
  *    - No pinctrl needed for SPI0 (handled by spi-bcm2835)
- *    - GPIO17 configured as input via gpio-hog
+ *    - GPIO17 is reserved by the SPI peripheral's interrupt property; do not
+ *      also claim it with a gpio-hog.
  *    - Ensure no other overlay claims GPIO17
  * 
  * 5. Compilation:
