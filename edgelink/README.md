@@ -19,7 +19,7 @@ EdgeLink connects an STM32F446RE microcontroller (NUCLEO-F446RE board) to a Rasp
 
 - **STM32**: NUCLEO-F446RE (STM32F446RET6)
 - **Host**: Raspberry Pi 4
-- **Sensor**: BME280-class I2C sensor (temperature, humidity, pressure)
+- **Sensor**: BMP180 I2C barometer (temperature and pressure; no humidity)
 - **Interface**: SPI2 (PB12/PB13/PB14/PB15) + DATA_READY (PC7) + I2C1 (PB8/PB9)
 
 ## Quick Start

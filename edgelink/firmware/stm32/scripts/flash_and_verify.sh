@@ -71,8 +71,8 @@ echo "ok: pc 0x$pc, RCC->CR 0x$cr"
 
 echo "==> verify UART on /dev/ttyACM0"
 uart=$(ssh_cmd "$PI" "old=\$(stty -F /dev/ttyACM0 -g) && trap 'stty -F /dev/ttyACM0 \"\$old\"' EXIT && stty -F /dev/ttyACM0 115200 raw -echo && timeout 3 cat /dev/ttyACM0" 2>/dev/null || true)
-if ! grep -q 'LED toggle' <<<"$uart"; then
-    echo "FAIL: no 'LED toggle' on /dev/ttyACM0"; echo "$uart"; exit 1
+if ! grep -q 'BMP180 temperature' <<<"$uart"; then
+    echo "FAIL: no 'BMP180 temperature' on /dev/ttyACM0"; echo "$uart"; exit 1
 fi
 echo "ok: UART: $(head -1 <<<"$uart")"
 

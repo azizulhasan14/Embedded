@@ -21,11 +21,13 @@
    - Pi Pin 11 (GPIO17) → Nucleo CN10 Pin 19 (PC7)
    - Verify PC7 is configured as GPIO OUTPUT in firmware
 
-5. **Optional: I2C Sensor (BME280)**
-   - Sensor VCC → Nucleo 3V3 (verify sensor supports 3.3V)
-   - Sensor GND → Nucleo GND
-   - Sensor SCL → Nucleo CN10 Pin 3 (PB8)
-   - Sensor SDA → Nucleo CN10 Pin 5 (PB9)
+5. **Optional: BMP180 I2C sensor**
+   - BMP180 module VCC/VIN → Nucleo 3V3 (only if the module supports 3.3V)
+   - BMP180 GND → Nucleo GND
+   - BMP180 SCL → Nucleo CN10 Pin 3 (PB8 / I2C1_SCL)
+   - BMP180 SDA → Nucleo CN10 Pin 5 (PB9 / I2C1_SDA)
+   - BMP180 7-bit address is fixed at 0x77
+   - Verify the breakout has I2C pull-ups, or add pull-ups to 3.3V
 
 ## Verification Steps
 

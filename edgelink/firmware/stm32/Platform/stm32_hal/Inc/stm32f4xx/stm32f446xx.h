@@ -92,6 +92,15 @@ typedef struct {
 #define RCC_APB1ENR_USART2EN  (1U << 17)
 #define RCC_APB1ENR_PWREN     (1U << 28)
 
+/* PWR clock and voltage scaling / Over-Drive control (STM32F446). */
+#define PWR_CR_VOS_Msk        (3U << 14)
+#define PWR_CR_VOS_SCALE1     (3U << 14)
+#define PWR_CR_ODEN           (1U << 16)
+#define PWR_CR_ODSWEN         (1U << 17)
+#define PWR_CSR_VOSRDY        (1U << 14)
+#define PWR_CSR_ODRDY         (1U << 16)
+#define PWR_CSR_ODSWRDY       (1U << 17)
+
 #define RCC_PLLCFGR_PLLM      (63U << 0)
 #define RCC_PLLCFGR_PLLN      (511U << 6)
 #define RCC_PLLCFGR_PLLP      (3U << 16)

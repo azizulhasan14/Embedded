@@ -20,12 +20,27 @@ fi
 
 # Option 2: CMake + Arm GCC (if project uses CMake)
 if [[ -f "$FIRMWARE_DIR/CMakeLists.txt" ]] && command -v cmake &> /dev/null && command -v arm-none-eabi-gcc &> /dev/null; then
+    for tool in arm-none-eabi-g++ arm-none-eabi-objcopy arm-none-eabi-size; do
+        if ! command -v "$tool" &> /dev/null; then
+            echo "ERROR: $tool not found (install gcc-arm-none-eabi)"
+            exit 1
+        fi
+    done
+
     echo "Using CMake build..."
     BUILD_DIR="$FIRMWARE_DIR/build"
-    mkdir -p "$BUILD_DIR"
-    cd "$BUILD_DIR"
-    cmake -DCMAKE_TOOLCHAIN_FILE="$FIRMWARE_DIR/cmake/arm-none-eabi.cmake" ..
-    make -j$(nproc)
+    # CMake ignores a new toolchain file if the cache was configured with another compiler
+    if [[ -f "$BUILD_DIR/CMakeCache.txt" ]] && ! grep -q "arm-none-eabi-gcc" "$BUILD_DIR/CMakeCache.txt"; then
+        rm -rf "$BUILD_DIR"
+    fi
+    cmake -S "$FIRMWARE_DIR" -B "$BUILD_DIR" \
+        -DCMAKE_TOOLCHAIN_FILE="$FIRMWARE_DIR/cmake/arm-none-eabi.cmake"
+    cmake --build "$BUILD_DIR" -j"$(nproc)"
+
+    if [[ ! -f "$BUILD_DIR/edgelink_firmware.bin" ]]; then
+        echo "ERROR: Build finished but $BUILD_DIR/edgelink_firmware.bin not found"
+        exit 1
+    fi
     echo "Firmware built at: $BUILD_DIR/edgelink_firmware.bin"
     exit 0
 fi

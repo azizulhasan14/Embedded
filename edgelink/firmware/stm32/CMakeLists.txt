@@ -5,6 +5,9 @@ set(CMAKE_TOOLCHAIN_FILE "${CMAKE_SOURCE_DIR}/cmake/arm-none-eabi.cmake" CACHE P
 
 # Include directories
 include_directories(
+    ${CMAKE_SOURCE_DIR}/App/include
+    ${CMAKE_SOURCE_DIR}/Drivers/i2c
+    ${CMAKE_SOURCE_DIR}/Drivers/bmp180
     ${CMAKE_SOURCE_DIR}/Platform/stm32_hal/Inc
     ${CMAKE_SOURCE_DIR}/Platform/stm32_hal/Inc/cmsis
     ${CMAKE_SOURCE_DIR}/Platform/stm32_hal/Inc/stm32f4xx
@@ -13,6 +16,10 @@ include_directories(
 # Source files
 set(APP_SOURCES
     ${CMAKE_SOURCE_DIR}/App/src/main.c
+    ${CMAKE_SOURCE_DIR}/App/src/board.c
+    ${CMAKE_SOURCE_DIR}/App/src/uart_log.c
+    ${CMAKE_SOURCE_DIR}/Drivers/i2c/i2c.c
+    ${CMAKE_SOURCE_DIR}/Drivers/bmp180/bmp180.c
 )
 
 # Startup + system
