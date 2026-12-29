@@ -5,6 +5,15 @@
 extern uint32_t SystemCoreClock;
 void SystemCoreClockUpdate(void);
 
+static volatile bool sampling_pending;
+static volatile bool sampling_in_progress;
+static volatile uint32_t missed_sample_count;
+static volatile uint32_t button_event_count;
+
+_Static_assert(BOARD_SAMPLE_INTERVAL_MS > 0U &&
+               BOARD_SAMPLE_INTERVAL_MS <= UINT32_MAX / 10U,
+               "sampling interval must fit the 10 kHz TIM2 counter");
+
 static void system_clock_init(void)
 {
     /* 1. Enable HSE */
@@ -24,10 +33,11 @@ static void system_clock_init(void)
     RCC->CR &= ~RCC_CR_PLLON;
     while (RCC->CR & RCC_CR_PLLRDY) { }
 
-    RCC->PLLCFGR = 8U |
-                   (360U << 6) |
-                   (0U << 16) |
-                   (8U << 24) |
+    uint32_t pll_mask = RCC_PLLCFGR_PLLM | RCC_PLLCFGR_PLLN |
+                        RCC_PLLCFGR_PLLP | RCC_PLLCFGR_PLLQ |
+                        RCC_PLLCFGR_PLLSRC;
+    RCC->PLLCFGR = (RCC->PLLCFGR & ~pll_mask) |
+                   8U | (360U << 6) | (8U << 24) |
                    RCC_PLLCFGR_PLLSRC_HSE;
 
     RCC->CR |= RCC_CR_PLLON;
@@ -73,16 +83,100 @@ static void gpio_init(void)
     GPIOC->PUPDR = (GPIOC->PUPDR & ~(3U << 26)) | (1U << 26);
 }
 
+static void interrupts_init(void)
+{
+    RCC->APB2ENR |= RCC_APB2ENR_SYSCFGEN;
+    SYSCFG->EXTICR[3] = (SYSCFG->EXTICR[3] & ~(0xFU << 4)) | (2U << 4); /* PC13 */
+    EXTI->IMR |= 1U << 13;
+    EXTI->RTSR |= 1U << 13;
+    EXTI->FTSR |= 1U << 13;
+    EXTI->PR = 1U << 13;
+    NVIC_SetPriority(EXTI15_10_IRQn, 5U);
+    NVIC_EnableIRQ(EXTI15_10_IRQn);
+}
+
 void Board_Init(void)
 {
     system_clock_init();
     gpio_init();
     I2C1_Init();
+    interrupts_init();
+}
+
+void Board_SamplingStart(void)
+{
+    RCC->APB1ENR |= RCC_APB1ENR_TIM2EN;
+    TIM2->CR1 = 0U;
+    TIM2->PSC = 8999U; /* 90 MHz APB1 timer clock / 9000 = 10 kHz */
+    TIM2->ARR = (BOARD_SAMPLE_INTERVAL_MS * 10U) - 1U;
+    TIM2->CNT = 0U;
+    TIM2->EGR = 1U; /* Load prescaler immediately. */
+    TIM2->SR = 0U;
+    TIM2->DIER = 1U; /* Update interrupt. */
+    NVIC_SetPriority(TIM2_IRQn, 5U);
+    NVIC_EnableIRQ(TIM2_IRQn);
+    TIM2->CR1 = 1U;
+}
+
+bool Board_TakeSamplingTick(void)
+{
+    uint32_t primask = __get_PRIMASK();
+    __disable_irq();
+    bool pending = sampling_pending;
+    sampling_pending = false;
+    if (pending) sampling_in_progress = true;
+    __set_PRIMASK(primask);
+    return pending;
+}
+
+void Board_SamplingComplete(void)
+{
+    uint32_t primask = __get_PRIMASK();
+    __disable_irq();
+    sampling_in_progress = false;
+    __set_PRIMASK(primask);
+}
+
+uint32_t Board_MissedSampleCount(void)
+{
+    return missed_sample_count;
+}
+
+uint32_t Board_ButtonEventCount(void)
+{
+    return button_event_count;
+}
+
+void Board_WaitForEvent(void)
+{
+    __WFE();
+}
+
+void TIM2_IRQHandler(void)
+{
+    if (TIM2->SR & 1U) {
+        TIM2->SR = ~1U; /* UIF is rc_w0; avoid clearing another flag via RMW. */
+        if (sampling_pending || sampling_in_progress) {
+            if (missed_sample_count != UINT32_MAX) ++missed_sample_count;
+        } else {
+            sampling_pending = true;
+        }
+        __SEV();
+    }
+}
+
+void EXTI15_10_IRQHandler(void)
+{
+    if (EXTI->PR & (1U << 13)) {
+        EXTI->PR = 1U << 13;
+        if (button_event_count != UINT32_MAX) ++button_event_count;
+        __SEV();
+    }
 }
 
 void Board_StatusLedToggle(void)
 {
-    GPIOA->ODR ^= (1U << 5);
+    GPIOA->BSRR = (GPIOA->ODR & (1U << 5)) ? (1U << 21) : (1U << 5);
 }
 
 bool Board_UserButtonPressed(void)

@@ -26,7 +26,7 @@ fi
 # One -c per command: OpenOCD skips the rest of a "a; b; c" string after a
 # reset, which silently drops reg/mdw reads and even flash writes.
 ocd() {
-    local cmd="openocd -f interface/stlink-v2.cfg -f target/stm32f4x.cfg" arg
+    local cmd="openocd -f interface/stlink.cfg -f target/stm32f4x.cfg -c 'adapter speed 100' -c 'reset_config srst_only srst_nogate connect_assert_srst'" arg
     for arg in "$@"; do cmd+=" -c '$arg'"; done
     ssh_cmd "$PI" "$cmd" 2>&1   # OpenOCD logs to stderr
 }
@@ -39,7 +39,14 @@ echo "==> copy to $PI"
 scp_cmd "$BIN" "$PI:$REMOTE_BIN" >/dev/null
 
 echo "==> flash"
-flash=$(ocd init 'reset halt' "flash write_image erase $REMOTE_BIN 0x08000000" 'reset run' shutdown)
+if flash=$(ocd init 'reset halt' "flash write_image erase $REMOTE_BIN 0x08000000" 'reset run' shutdown); then
+    :
+else
+    status=$?
+    echo "FAIL: OpenOCD flash command failed (exit $status)"
+    echo "$flash"
+    exit "$status"
+fi
 if ! grep -q 'wrote' <<<"$flash"; then
     echo "FAIL: OpenOCD did not report a flash write"; echo "$flash"; exit 1
 fi

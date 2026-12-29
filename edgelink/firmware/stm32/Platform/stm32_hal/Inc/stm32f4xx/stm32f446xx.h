@@ -90,7 +90,9 @@ typedef struct {
 /* RCC AHB1/APB1 enable bits */
 #define RCC_AHB1ENR_GPIOAEN   (1U << 0)
 #define RCC_APB1ENR_USART2EN  (1U << 17)
+#define RCC_APB1ENR_TIM2EN    (1U << 0)
 #define RCC_APB1ENR_PWREN     (1U << 28)
+#define RCC_APB2ENR_SYSCFGEN  (1U << 14)
 
 /* PWR clock and voltage scaling / Over-Drive control (STM32F446). */
 #define PWR_CR_VOS_Msk        (3U << 14)
@@ -173,6 +175,25 @@ typedef struct {
 #define SPI1                  ((SPI_TypeDef *) SPI1_BASE)
 #define SPI2                  ((SPI_TypeDef *) SPI2_BASE)
 #define SPI3                  ((SPI_TypeDef *) SPI3_BASE)
+
+/* TIM2 */
+#define TIM2_BASE             (APB1PERIPH_BASE + 0x0000UL)
+#define TIM2                  ((TIM_TypeDef *) TIM2_BASE)
+
+typedef struct {
+    volatile uint32_t CR1;
+    volatile uint32_t CR2;
+    volatile uint32_t SMCR;
+    volatile uint32_t DIER;
+    volatile uint32_t SR;
+    volatile uint32_t EGR;
+    volatile uint32_t CCMR1;
+    volatile uint32_t CCMR2;
+    volatile uint32_t CCER;
+    volatile uint32_t CNT;
+    volatile uint32_t PSC;
+    volatile uint32_t ARR;
+} TIM_TypeDef;
 
 typedef struct {
     volatile uint32_t CR1;

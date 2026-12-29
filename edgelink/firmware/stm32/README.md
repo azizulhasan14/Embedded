@@ -67,3 +67,17 @@ the SPI wiring are needed for this bring-up.
 Run `scripts/run_unit_tests.sh` from the repository root to exercise the
 host-side BMP180 detection, calibration loading, datasheet compensation, and
 error paths.
+
+## Week 4 sampling and interrupts
+
+TIM2 schedules one BMP180 acquisition every 1000 ms from the 90 MHz APB1 timer
+clock (prescaler 8999, then 10000 timer counts). Its interrupt only sets a
+pending flag; sensor I2C reads and UART output remain in the main loop. If a
+sample is still pending at the next timer tick, the missed-sample counter is
+incremented. The PC13 user button uses both-edge EXTI; the interrupt records
+events and the main loop debounces and reports stable state changes.
+
+ADC is not enabled because no external analog input and safe voltage range are
+currently confirmed. DMA is not used because the BMP180's short I2C transactions
+have no demonstrated DMA benefit. Sample timing, jitter, and physical interrupt
+behavior still require measurement on the NUCLEO-F446RE.

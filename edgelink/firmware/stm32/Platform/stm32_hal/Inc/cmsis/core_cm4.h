@@ -153,6 +153,16 @@ typedef struct {
 #define __DSB()           __asm volatile ("dsb" : : : "memory")
 #define __DMB()           __asm volatile ("dmb" : : : "memory")
 
+static inline uint32_t __get_PRIMASK(void) {
+    uint32_t result;
+    __asm volatile ("mrs %0, primask" : "=r" (result));
+    return result;
+}
+
+static inline void __set_PRIMASK(uint32_t value) {
+    __asm volatile ("msr primask, %0" : : "r" (value) : "memory");
+}
+
 static inline void NVIC_EnableIRQ(IRQn_Type IRQn) {
     if ((int32_t)IRQn >= 0) {
         NVIC->ISER[((uint32_t)IRQn) >> 5] = (uint32_t)(1UL << (((uint32_t)IRQn) & 0x1FUL));
