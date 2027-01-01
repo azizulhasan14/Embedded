@@ -9,6 +9,10 @@ on:
 env:
   KERNEL_VERSION: "6.6.31+rpt-rpi-v8"  # Pin to known working version
 
+defaults:
+  run:
+    working-directory: edgelink
+
 jobs:
   format_and_lint:
     name: Format & Lint
@@ -157,7 +161,7 @@ jobs:
         if: always()
         with:
           name: hil-results
-          path: test-results/
+          path: edgelink/test-results/
 
   report_and_archive:
     name: Report & Archive
@@ -165,6 +169,8 @@ jobs:
     needs: [format_and_lint, protocol_unit_tests, firmware_host_tests, userspace_tests, kernel_driver_build, python_hil_framework_tests]
     if: always()
     steps:
+      - uses: actions/checkout@v4
+
       - name: Download all artifacts
         uses: actions/download-artifact@v4
         with:
@@ -183,4 +189,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ci-summary
-          path: summary.md
+          path: edgelink/summary.md
