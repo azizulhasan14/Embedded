@@ -65,10 +65,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       
-      - name: Install ARM toolchain
+      - name: Install host test toolchain
         run: |
           sudo apt-get update
-          sudo apt-get install -y gcc-arm-none-eabi cmake make
+          sudo apt-get install -y gcc cmake make
       
       - name: Build firmware host tests
         run: |
@@ -76,8 +76,8 @@ jobs:
           if [[ -f CMakeLists.txt ]]; then
             mkdir -p build && cd build
             cmake ..
-            make -j$(nproc)
-            ./test_firmware
+            cmake --build . -j"$(nproc)"
+            ctest --output-on-failure
           else
             echo "Firmware host tests not yet configured"
           fi

@@ -9,7 +9,7 @@ Verification is continuous across the 24-week project, not a final-phase activit
 | Layer | Target | Method | Tools |
 |-------|--------|--------|-------|
 | Static Analysis | C and kernel code quality | Compiler warnings, clang-tidy, checkpatch, sparse | GCC, Clang, sparse |
-| Firmware Unit Tests | Protocol & hardware-independent logic | Host compiler, Unity/CMock | GCC, Unity, CMock |
+| Firmware Unit Tests | Protocol & hardware-independent logic | Host compiler, assert-based C tests via CTest | GCC, CMake, CTest |
 | Firmware On-Target Tests | Actual STM32 peripheral behavior | UART console, debug probe, HIL | ST-LINK, GDB, OpenOCD |
 | Protocol Tests | Frame encode/decode, error handling | C tests + independent Python reference | pytest, custom harness |
 | Kernel Logic Tests | Frame parser, queue, status logic | KUnit + portable unit tests | KUnit, GCC |

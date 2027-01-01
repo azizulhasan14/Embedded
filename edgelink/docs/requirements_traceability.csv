@@ -1,13 +1,13 @@
 Requirement ID,Source,Description,Design Module,Verification Method,Verification Test ID,Status,Notes
 FW-001,Firmware,MCU initializes required clocks and configured peripherals,clock_init.c,Register inspection + startup test,VER-001,Implemented,STM32CubeMX generated clock config
-FW-002,Firmware,Firmware reports defined startup/ready state after successful init,main.c + state machine,State observation test,VER-001,Implemented,READY state transition
+FW-002,Firmware,Firmware reports defined startup/ready state after successful init,main.c + App/src/device_state.c,Host state transition test,VER-001,Implemented,READY after successful sensor initialization; state changes logged over UART
 FW-003,Firmware,Firmware periodically samples configured sensor(s),sensor_task.c,Sample-count and timestamp tests,VER-001,Planned,Pending: sensor_task implementation
 FW-004,Firmware,Sensor measurements validated before publication,sensor_validation.c,Boundary and invalid-data tests,VER-001,Planned,Pending: validation logic
-FW-005,Firmware,Sensor communication failures detected and counted,sensor_interface.c,Sensor disconnect/fault test,VER-001,Planned,Pending: error counter
+FW-005,Firmware,Sensor communication failures detected and counted,App/src/firmware_core.c + main.c,Host core test + on-target UART observation,VER-001,Implemented,Initialization and sample failures increment a saturating sensor error counter; physical fault test pending
 FW-006,Firmware,Firmware exposes device status record,protocol.c,status_query,Protocol query test,VER-001,Planned,Pending: status message type
 FW-007,Firmware,Firmware supports documented configuration commands,config.c,Command tests and readback,VER-001,Planned,Pending: config module
-FW-008,Firmware,Firmware uses bounded queue/buffer for telemetry,telemetry_queue.c,Queue boundary and overflow tests,VER-001,Planned,Pending: ring buffer
-FW-009,Firmware,Firmware records acquisition, protocol, and sensor error counters,error_counters.c,Counter tests,VER-001,Planned,Pending: counter implementation
+FW-008,Firmware,Firmware uses bounded queue/buffer for telemetry,App/src/telemetry_queue.c,Host queue empty/full/wraparound/overflow tests,VER-001,Implemented,8-record static FIFO; drops newest and saturates overflow counter
+FW-009,Firmware,Firmware records acquisition, protocol, and sensor error counters,App/src/firmware_core.c,Host core sensor-error counter test,VER-001,Planned,Sensor error counter implemented; protocol/acquisition error counters await those paths
 FW-010,Firmware,Firmware maintains defined watchdog policy,watchdog.c,Fault/recovery test,VER-001,Planned,Pending: IWDG configuration
 FW-011,Firmware,Firmware does not block high-priority acquisition indefinitely on host communication,timing_test.c,Timing and queue-pressure tests,VER-001,Planned,Pending: RTOS tasks
 FW-012,Firmware,Firmware handles invalid protocol frames without applying the command,protocol_validation.c,CRC/length/version tests,VER-001,Planned,Pending: validation logic
@@ -47,7 +47,7 @@ USR-006,Daemon,Daemon reconnects or reopens device after recoverable failure,rec
 USR-007,Daemon,Daemon logs version, status, and errors,logging.c,Log review,VER-004,Planned,Pending: structured logging
 USR-008,Daemon,Daemon forwards telemetry over documented network interface,network.c,Network integration test,VER-004,Planned,Pending: TCP publish
 USR-009,Daemon,Daemon runs under systemd with explicit service dependencies/restart policy,edgelink.service,Service lifecycle test,VER-004,Planned,Pending: systemd unit
-VER-001,Verification,Firmware logic has host-runnable unit tests where practical,tests/unit/firmwary,Unit-test report,VER-001,Planned,Pending: Unity test framework
+VER-001,Verification,Firmware logic has host-runnable unit tests where practical,firmware/stm32/Tests/unit,CTest host suite,VER-001,Implemented,BMP180 + telemetry queue + device state + firmware core; compiled with strict warnings
 VER-002,Verification,Protocol encode/decode logic has deterministic tests,tests/unit/protocol,Protocol test report,VER-002,Implemented,C and Python tests
 VER-003,Verification,Suitable kernel logic has KUnit tests,tests/kernel,KUnit results,VER-003,Planned,Pending: KUnit tests
 VER-004,Verification,Physical tests can run from documented command,HIL tests,HIL smoke run,VER-004,Planned,Pending: pytest framework
