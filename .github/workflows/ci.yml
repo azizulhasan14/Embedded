@@ -29,7 +29,7 @@ jobs:
       
       - name: Check C formatting (clang-format)
         run: |
-          find . -name "*.c" -o -name "*.h" | grep -v build | xargs clang-format --dry-run --Werror
+          find . -path './firmware/stm32/Platform' -prune -o -path './firmware/stm32/Core/Src/system_stm32f4xx.c' -prune -o \( -name '*.c' -o -name '*.h' \) -print | grep -v build | xargs -r clang-format --dry-run --Werror
       
       - name: Check Python formatting (black, ruff)
         run: |
