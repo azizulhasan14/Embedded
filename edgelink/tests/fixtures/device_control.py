@@ -33,8 +33,10 @@ class DeviceControl:
     def flash_firmware(self, firmware_path):
         """Flash firmware to STM32 via ST-LINK."""
         # Uses openocd or st-flash
+        # STM32F446 SWD needs a slow clock and reset attach at 180 MHz overdrive.
         result = subprocess.run(
-            ["st-flash", "write", firmware_path, "0x8000000"],
+            ["st-flash", "--connect-under-reset", "--freq=100k",
+             "write", firmware_path, "0x08000000"],
             capture_output=True,
             text=True
         )

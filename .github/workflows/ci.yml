@@ -5,6 +5,7 @@ on:
     branches: [main, develop]
   pull_request:
     branches: [main, develop]
+  workflow_dispatch:
 
 env:
   KERNEL_VERSION: "6.6.31+rpt-rpi-v8"  # Pin to known working version

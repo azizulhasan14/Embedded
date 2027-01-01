@@ -46,8 +46,8 @@ make -C build
 ## Flash
 
 ```bash
-# Using ST-LINK CLI
-st-flash write build/edgelink_firmware.bin 0x08000000
+# Using ST-LINK CLI (slow SWD clock + reset attach required)
+st-flash --connect-under-reset --freq=100k write build/edgelink_firmware.bin 0x08000000
 
 # Or using STM32CubeProgrammer
 STM32_Programmer_CLI -c port=SWD -w build/edgelink_firmware.bin 0x08000000 -v
@@ -58,7 +58,7 @@ STM32_Programmer_CLI -c port=SWD -w build/edgelink_firmware.bin 0x08000000 -v
 Connect ST-LINK via USB and use:
 
 - STM32CubeIDE debugger
-- GDB with openocd: `openocd -f interface/stlink.cfg -f target/stm32f4x.cfg`
+- GDB with openocd: `openocd -f interface/stlink.cfg -f target/stm32f4x.cfg -c 'adapter speed 100'`
 
 ## Week 3 bring-up
 
