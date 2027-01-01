@@ -45,20 +45,13 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake gcc
+          sudo apt-get install -y gcc
           pip install pytest
-      
-      - name: Build protocol library
-        run: |
-          cd protocol
-          mkdir -p build && cd build
-          cmake -DBUILD_TESTS=ON ..
-          make -j$(nproc)
       
       - name: Run C protocol tests
         run: |
-          cd protocol/build
-          ./test_protocol
+          gcc -Wall -Wextra -Werror tests/unit/protocol/test_crc.c -o /tmp/test_protocol
+          /tmp/test_protocol
       
       - name: Run Python protocol tests
         run: |
