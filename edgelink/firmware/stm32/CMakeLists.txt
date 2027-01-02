@@ -18,6 +18,9 @@ set(APP_SOURCES
     ${CMAKE_SOURCE_DIR}/App/src/main.c
     ${CMAKE_SOURCE_DIR}/App/src/board.c
     ${CMAKE_SOURCE_DIR}/App/src/uart_log.c
+    ${CMAKE_SOURCE_DIR}/App/src/device_state.c
+    ${CMAKE_SOURCE_DIR}/App/src/telemetry_queue.c
+    ${CMAKE_SOURCE_DIR}/App/src/firmware_core.c
     ${CMAKE_SOURCE_DIR}/Drivers/i2c/i2c.c
     ${CMAKE_SOURCE_DIR}/Drivers/bmp180/bmp180.c
 )
@@ -31,10 +34,14 @@ add_executable(${PROJECT_NAME}
     ${SYSTEM_SRC}
     ${APP_SOURCES}
 )
+target_compile_options(${PROJECT_NAME} PRIVATE -Wall -Wextra -Wpedantic -Werror -fanalyzer)
 
 # Linker script
 set(LINKER_SCRIPT ${CMAKE_SOURCE_DIR}/STM32F446RETX_FLASH.ld)
-target_link_options(${PROJECT_NAME} PRIVATE "-T${LINKER_SCRIPT}")
+target_link_options(${PROJECT_NAME} PRIVATE
+    "-T${LINKER_SCRIPT}"
+    "-Wl,-Map=${CMAKE_BINARY_DIR}/${PROJECT_NAME}.map"
+)
 
 # Compile definitions
 target_compile_definitions(${PROJECT_NAME} PRIVATE

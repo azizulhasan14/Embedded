@@ -4,10 +4,10 @@
 #include <stdint.h>
 
 typedef enum {
-    I2C_OK = 0,
-    I2C_ERR_NACK,
-    I2C_ERR_BUS,
-    I2C_ERR_TIMEOUT
+  I2C_OK = 0,
+  I2C_ERR_NACK,
+  I2C_ERR_BUS,
+  I2C_ERR_TIMEOUT
 } I2C_Status;
 
 void I2C1_Init(void);

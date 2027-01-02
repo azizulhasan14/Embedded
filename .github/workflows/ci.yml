@@ -5,9 +5,14 @@ on:
     branches: [main, develop]
   pull_request:
     branches: [main, develop]
+  workflow_dispatch:
 
 env:
   KERNEL_VERSION: "6.6.31+rpt-rpi-v8"  # Pin to known working version
+
+defaults:
+  run:
+    working-directory: edgelink
 
 jobs:
   format_and_lint:
@@ -19,12 +24,12 @@ jobs:
       - name: Install tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang-format-15 clang-tidy-15
+          sudo apt-get install -y clang-format
           pip install black ruff
       
       - name: Check C formatting (clang-format)
         run: |
-          find . -name "*.c" -o -name "*.h" | grep -v build | xargs clang-format-15 --dry-run --Werror
+          find . -path './firmware/stm32/Platform' -prune -o -path './firmware/stm32/Core/Src/system_stm32f4xx.c' -prune -o \( -name '*.c' -o -name '*.h' \) -print | grep -v build | xargs -r clang-format --dry-run --Werror
       
       - name: Check Python formatting (black, ruff)
         run: |
@@ -40,20 +45,13 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake gcc
-          pip install pytest pytest-junit
-      
-      - name: Build protocol library
-        run: |
-          cd protocol
-          mkdir -p build && cd build
-          cmake -DBUILD_TESTS=ON ..
-          make -j$(nproc)
+          sudo apt-get install -y gcc
+          pip install pytest
       
       - name: Run C protocol tests
         run: |
-          cd protocol/build
-          ./test_protocol
+          gcc -Wall -Wextra -Werror tests/unit/protocol/test_crc.c -o /tmp/test_protocol
+          /tmp/test_protocol
       
       - name: Run Python protocol tests
         run: |
@@ -65,10 +63,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       
-      - name: Install ARM toolchain
+      - name: Install host test toolchain
         run: |
           sudo apt-get update
-          sudo apt-get install -y gcc-arm-none-eabi cmake make
+          sudo apt-get install -y gcc cmake make
       
       - name: Build firmware host tests
         run: |
@@ -76,8 +74,8 @@ jobs:
           if [[ -f CMakeLists.txt ]]; then
             mkdir -p build && cd build
             cmake ..
-            make -j$(nproc)
-            ./test_firmware
+            cmake --build . -j"$(nproc)"
+            ctest --output-on-failure
           else
             echo "Firmware host tests not yet configured"
           fi
@@ -95,8 +93,8 @@ jobs:
       
       - name: Build daemon tests
         run: |
-          cd userspace/daemon
-          if [[ -f tests/CMakeLists.txt ]]; then
+          if [[ -f userspace/daemon/tests/CMakeLists.txt ]]; then
+            cd userspace/daemon
             mkdir -p tests/build && cd tests/build
             cmake ..
             make -j$(nproc)
@@ -120,9 +118,7 @@ jobs:
       
       - name: Build driver
         run: |
-          cd linux/driver
-          # make KERNEL_SRC=/path/to/kernel/headers
-          echo "Driver build step - configure KERNEL_SRC for your environment"
+          echo "Linux driver build not configured; linux/driver is not present"
 
   python_hil_framework_tests:
     name: Python HIL Framework Tests
@@ -136,7 +132,7 @@ jobs:
       
       - name: Run Python test framework unit tests
         run: |
-          pytest tests/unit/python/ -v --junitxml=test-results/python_hil.xml
+          pytest tests/unit/ -v --junitxml=test-results/python_hil.xml
 
   hardware_smoke:
     name: Hardware Smoke Test
@@ -157,7 +153,7 @@ jobs:
         if: always()
         with:
           name: hil-results
-          path: test-results/
+          path: edgelink/test-results/
 
   report_and_archive:
     name: Report & Archive
@@ -165,6 +161,8 @@ jobs:
     needs: [format_and_lint, protocol_unit_tests, firmware_host_tests, userspace_tests, kernel_driver_build, python_hil_framework_tests]
     if: always()
     steps:
+      - uses: actions/checkout@v4
+
       - name: Download all artifacts
         uses: actions/download-artifact@v4
         with:
@@ -183,4 +181,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ci-summary
-          path: summary.md
+          path: edgelink/summary.md

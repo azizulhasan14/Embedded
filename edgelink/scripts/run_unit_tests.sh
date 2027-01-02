@@ -49,12 +49,8 @@ if [[ -f "$REPO_ROOT/firmware/stm32/Tests/unit/Makefile" ]] || [[ -f "$REPO_ROOT
     if [[ -f "CMakeLists.txt" ]]; then
         mkdir -p build && cd build
         cmake ..
-        make -j$(nproc)
-        if [[ -f "test_firmware" ]]; then
-            ./test_firmware
-        else
-            echo "WARNING: test_firmware binary not found"
-        fi
+        cmake --build . -j"$(nproc)"
+        ctest --output-on-failure
     fi
 else
     echo "SKIP: Firmware host tests not configured"
